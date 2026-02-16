@@ -1,0 +1,18 @@
+[Unit]
+Description=freaky_fast_digital_coma
+After=network-online.target
+
+[Service]
+User=nobody
+Group=nogroup
+ExecStart=/usr/local/bin/yoursunny_freaky_fast_digital_coma --bind 127.102.100.99:3000
+Restart=on-failure
+RestartSec=10s
+ProtectSystem=full
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectHome=yes
+
+[Install]
+WantedBy=multi-user.target
+

@@ -1,0 +1,8 @@
+https://freaky-fast-digital-coma.yoursunny.dev {
+  tls internal
+  handle /vmstat {
+    reverse_proxy http://127.102.100.99:3000
+  }
+  root * /home/web/freaky-fast-digital-coma
+  file_server
+}
