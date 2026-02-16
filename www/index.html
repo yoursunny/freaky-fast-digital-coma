@@ -3,9 +3,18 @@
 <title>Freaky Fast Digital Coma</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" href="https://raj457036.github.io/attriCSS/themes/midnight-green.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/uplot@1.6.32/dist/uPlot.min.css">
 <style>
 body section[container] {
   max-width: max(80vw, 38rem);
+}
+
+#vmstat .uplot {
+  background: #fff;
+}
+
+#vmstat .u-series * {
+  color: #111;
 }
 
 .back-btn {
@@ -47,6 +56,9 @@ body section[container] {
 <li><a href="#mt">max-throughput</a>: big reads is 1000x faster than small ones, it's a Ferrari with square wheels.</li>
 <li><a href="#sw">sustained-write</a>: 5 IOPS, 2001 called they want their USB 1.1 flash drive back.</li>
 </ul>
+
+<h3>Realtime vmstat</h3>
+<div id="vmstat"></div>
 
 <p><small>
 Big thanks to <i>mentally strong</i> Daniel for the 14-hour shifts.
@@ -463,4 +475,67 @@ function handleHashChange() {
 }
 window.addEventListener("hashchange", handleHashChange);
 handleHashChange();
+</script>
+
+<script type="module">
+import uPlot from "https://cdn.jsdelivr.net/npm/uplot@1.6.32/dist/uPlot.esm.js";
+const $sse = document.querySelector("#sse");
+const vmstat = new EventSource("/vmstat");
+const COL = {
+  t: 0,
+  bi: -1,
+  bo: -1,
+  wa: -1,
+  st: -1,
+};
+
+let opts = {
+  width: 600,
+  height: 200,
+  scales: {
+    y: { range: [0, 100] },
+  },
+  axes: [
+    {
+      values: [
+        [3600, "{HH}:{mm}:{ss}", null, null, null, null, null, null, 1],
+        [60,   "{HH}:{mm}:{ss}", null, null, null, null, null, null, 1],
+        [1,    "{HH}:{mm}:{ss}", null, null, null, null, null, null, 1],
+      ],
+    },
+    {
+      label: "Percentage (%)",
+    }
+  ],
+  series: [
+    {},
+    { label: "iowait", stroke: "#85144B", width: 2 },
+    { label: "steal",  stroke: "#FF851B", width: 2 },
+  ],
+};
+
+const data = [[], [], []];
+const uplot = new uPlot(opts, data, document.querySelector("#vmstat"));
+
+vmstat.addEventListener("message", (evt) => {
+  const l = `${evt.data}`.trim().split(/\s+/);
+  if (l.includes("wa")) {
+    for (const [key, oldValue] of Object.entries(COL)) {
+      if (oldValue < 0) {
+        COL[key] = l.indexOf(key);
+      }
+    }
+  }
+
+  data[0].push(Number.parseInt(l[COL.t], 10) / 1000);
+  data[1].push(Number.parseInt(l[COL.wa], 10));
+  data[2].push(Number.parseInt(l[COL.st], 10));
+  if (data[0].length > 120) {
+    for (const series of data) {
+      series.shift();
+    }
+  }
+
+  uplot.setData(data);
+});
 </script>

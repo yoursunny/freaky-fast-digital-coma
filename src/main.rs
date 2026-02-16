@@ -6,7 +6,11 @@ use axum::{
     routing::get,
 };
 use bpaf::Bpaf;
-use std::{convert::Infallible, process::Stdio, time::Duration};
+use std::{
+    convert::Infallible,
+    process::Stdio,
+    time::{Duration, SystemTime, UNIX_EPOCH},
+};
 use tokio::{
     io::{AsyncBufReadExt, BufReader},
     net::TcpListener,
@@ -52,13 +56,17 @@ async fn vmstat_handler() -> impl IntoResponse {
 
     let stream = LinesStream::new(reader.lines()).map(|line| {
         let data = line.unwrap_or_else(|_| "Host I/O Hang...".to_string());
-        Ok::<Event, Infallible>(Event::default().data(data))
+        let now = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .expect("SystemTime before UNIX EPOCH!")
+            .as_millis();
+        Ok::<Event, Infallible>(Event::default().data(format!("{now} {data}")))
     });
 
     let hdr = [("Access-Control-Allow-Origin", "*")];
     let sse = Sse::new(stream).keep_alive(
         axum::response::sse::KeepAlive::new()
-            .interval(Duration::from_secs(1))
+            .interval(Duration::from_secs(5))
             .text("keep-alive"),
     );
     (hdr, sse)
